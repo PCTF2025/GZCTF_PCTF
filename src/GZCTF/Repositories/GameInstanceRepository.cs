@@ -353,6 +353,10 @@ public class GameInstanceRepository(
             StorageLimit = challenge.StorageLimit ?? 256,
             NetworkMode = challenge.NetworkMode ?? NetworkMode.Open,
             EnableTrafficCapture = trafficCapture && gameActive,
+            Category = challenge.Category,
+            ParticipationId = gameInstance.ParticipationId,
+            TeamName = team.Name,
+            Title = challenge.Title,
             ExposedPort = exposePort ??
                           throw new ArgumentException(
                               localizer[nameof(Resources.Program.InstanceRepository_InvalidPort)])

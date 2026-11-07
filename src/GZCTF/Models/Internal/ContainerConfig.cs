@@ -1,5 +1,7 @@
 ﻿namespace GZCTF.Models.Internal;
 
+using GZCTF.Utils;
+
 public class ContainerConfig
 {
     /// <summary>
@@ -41,6 +43,26 @@ public class ContainerConfig
     /// Whether to record traffic
     /// </summary>
     public bool EnableTrafficCapture { get; set; }
+
+    /// <summary>
+    /// 题目方向（诱捕代理仅对 Web 题生效）
+    /// </summary>
+    public ChallengeCategory Category { get; set; }
+
+    /// <summary>
+    /// 参赛 ID（诱捕代理上报归属）
+    /// </summary>
+    public int ParticipationId { get; set; }
+
+    /// <summary>
+    /// 队伍名（上报可读信息）
+    /// </summary>
+    public string? TeamName { get; set; }
+
+    /// <summary>
+    /// 题目标题（上报可读信息）
+    /// </summary>
+    public string? Title { get; set; }
 
     /// <summary>
     /// Memory limit (MB)

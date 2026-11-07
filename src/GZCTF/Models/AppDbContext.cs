@@ -40,6 +40,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
     /// 挑战题解题思路（WP）提交与人工加分
     /// </summary>
     public DbSet<ChallengeWriteup> ChallengeWriteups { get; set; } = null!;
+
+    public DbSet<LlmDetection> LlmDetections { get; set; } = null!;
     public DbSet<GameInstance> GameInstances { get; set; } = null!;
     public DbSet<GameChallenge> GameChallenges { get; set; } = null!;
     public DbSet<FirstSolve> FirstSolves { get; set; } = null!;

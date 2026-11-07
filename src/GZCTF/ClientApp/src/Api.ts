@@ -5651,6 +5651,27 @@ export class Api<
       `/api/trafficmonitor/Download?file=${encodeURIComponent(file)}`,
   }
 
+  llmHoneypot = {
+    /**
+     * @description 某场比赛的 AI/Agent 使用嫌疑列表
+     * @name LlmHoneypotList
+     * @request GET:/api/llmhoneypot/Games/{gameId}
+     */
+    llmHoneypotList: (gameId: number, params: RequestParams = {}) =>
+      this.request<LlmDetectionListModel, RequestResponse>({
+        path: `/api/llmhoneypot/Games/${gameId}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    useLlmHoneypotList: (gameId: number, options?: SWRConfiguration, doFetch: boolean = true) =>
+      useSWR<LlmDetectionListModel, RequestResponse>(
+        doFetch && gameId > 0 ? `/api/llmhoneypot/Games/${gameId}` : null,
+        options,
+      ),
+  }
+
   challengeWriteup = {
     /**
      * @description 队伍视角：已解出题目与 WP 提交状态
@@ -7334,3 +7355,25 @@ export const fetcher = async (
     return response.data;
   }
 };
+
+
+export interface LlmDetectionItemModel {
+  id: number;
+  teamId: number;
+  teamName: string;
+  school?: string | null;
+  division?: string | null;
+  challengeTitle: string;
+  category: string;
+  /** 客户端自报的模型/Agent 名称 */
+  model: string;
+  /** 归类：gpt / claude / glm / deepseek / kimi / gemini / unknown */
+  modelCategory: string;
+  hits: number;
+  firstSeenUtc: string;
+  lastSeenUtc: string;
+}
+
+export interface LlmDetectionListModel {
+  items: LlmDetectionItemModel[];
+}

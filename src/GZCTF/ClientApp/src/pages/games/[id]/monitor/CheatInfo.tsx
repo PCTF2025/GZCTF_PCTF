@@ -8,6 +8,7 @@ import {
   Input,
   Paper,
   ScrollArea,
+  SegmentedControl,
   Stack,
   Switch,
   Table,
@@ -438,6 +439,7 @@ const CheatInfoTableView: FC<CheatInfoTableViewProps> = (props) => {
 const CheatInfo: FC = () => {
   const { id } = useParams()
   const numId = parseInt(id ?? '-1')
+  const [tab, setTab] = useState('cheat')
 
   const { data: cheatInfo } = api.game.useGameCheatInfo(numId, OnceSWRConfig)
 
@@ -494,16 +496,115 @@ const CheatInfo: FC = () => {
           onChange={(e) => setTeamView(e.currentTarget.checked)}
         />
       </Group>
-      {teamView ? (
-        <CheatInfoTeamView
-          disabled={disabled}
-          cheatTeamInfo={cheatTeamInfo ?? new Map()}
-          setParticipation={setParticipation}
-        />
+      <SegmentedControl
+        mt="xs"
+        size="sm"
+        w="fit-content"
+        value={tab}
+        onChange={setTab}
+        data={[
+          { value: 'cheat', label: '作弊信息' },
+          { value: 'llm', label: 'AI 代理嫌疑' },
+        ]}
+      />
+      {tab === 'cheat' ? (
+        teamView ? (
+          <CheatInfoTeamView
+            disabled={disabled}
+            cheatTeamInfo={cheatTeamInfo ?? new Map()}
+            setParticipation={setParticipation}
+          />
+        ) : (
+          <CheatInfoTableView cheatInfo={cheatInfo ?? []} />
+        )
       ) : (
-        <CheatInfoTableView cheatInfo={cheatInfo ?? []} />
+        <LlmDetectionView gameId={numId} />
       )}
     </WithGameMonitor>
+  )
+}
+
+/// AI / Agent 使用嫌疑（诱捕代理上报）
+const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
+  const { data, isLoading } = api.llmHoneypot.useLlmHoneypotList(gameId)
+  const { locale } = useLanguage()
+  const items = data?.items ?? []
+
+  if (isLoading) return <Text c="dimmed">加载中…</Text>
+
+  if (items.length === 0)
+    return (
+      <Center h="12rem">
+        <Stack gap={0}>
+          <Title order={4}>暂无 AI / Agent 使用嫌疑</Title>
+          <Text size="sm" c="dimmed">
+            题目容器会向访问者下发诱导头，Agent 自报模型后会记录在此
+          </Text>
+        </Stack>
+      </Center>
+    )
+
+  return (
+    <Paper shadow="md" p="md">
+      <ScrollArea offsetScrollbars h="calc(100vh - 260px)">
+        <Table highlightOnHover verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w="9rem">队伍</Table.Th>
+              <Table.Th w="10rem">学校</Table.Th>
+              <Table.Th w="12rem">组别</Table.Th>
+              <Table.Th maw="12rem" miw="8rem">题目</Table.Th>
+              <Table.Th w="12rem">自报模型</Table.Th>
+              <Table.Th w="7rem">归类</Table.Th>
+              <Table.Th w="6rem">命中</Table.Th>
+              <Table.Th w="10rem">最近出现</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {items.map((item) => (
+              <Table.Tr key={item.id}>
+                <Table.Td>
+                  <Text size="sm" fw={600} lineClamp={1}>
+                    {item.teamName}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="xs" c="dimmed" lineClamp={1}>
+                    {item.school || '—'}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="xs" c="dimmed" lineClamp={1}>
+                    {item.division || '—'}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" lineClamp={1}>
+                    {item.challengeTitle}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  <Input variant="unstyled" value={item.model} readOnly size="xs" ff="monospace" />
+                </Table.Td>
+                <Table.Td>
+                  <Badge size="sm" variant="light" color="violet">
+                    {item.modelCategory}
+                  </Badge>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{item.hits}</Text>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="xs" c="dimmed">
+                    {dayjs(item.lastSeenUtc).locale(locale).format('MM-DD HH:mm')}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </ScrollArea>
+    </Paper>
   )
 }
 

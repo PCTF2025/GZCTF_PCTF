@@ -71,6 +71,11 @@ public class KubernetesManager : IContainerManager
         // References: NOTICE, LICENSE_ADDENDUM.txt, licenses/LicenseRef-GZCTF-Restricted.txt
         var envs = BuildContainerEnv(config);
 
+        // AI/Agent 诱捕：仅 web 类题目注入 sidecar 代理（HTTP 才有 header 语义）
+        var honeypot = _configuration.GetValue("LlmHoneypot:Enabled", false) &&
+                       config.Category == ChallengeCategory.Web;
+        const int honeypotPort = 18080;
+
         var pod = new V1Pod
         {
             Metadata = new V1ObjectMeta
@@ -124,6 +129,45 @@ public class KubernetesManager : IContainerManager
                 AutomountServiceAccountToken = false
             }
         };
+
+        if (honeypot)
+        {
+            // 诱捕代理：Service 指向本代理，代理反代到应用真实端口
+            var sidecar = new List<V1Container>(pod.Spec.Containers)
+            {
+                new()
+                {
+                    Name = "llm-honeypot",
+                    Image = _configuration["LlmHoneypot:Image"] ?? "docker.io/library/gzctf-llm-honeypot:latest",
+                    ImagePullPolicy = "IfNotPresent",
+                    Ports = [new V1ContainerPort { ContainerPort = honeypotPort }],
+                    Env =
+                    [
+                        new V1EnvVar { Name = "LISTEN_PORT", Value = honeypotPort.ToString() },
+                        new V1EnvVar { Name = "UPSTREAM_HOST", Value = "127.0.0.1" },
+                        new V1EnvVar { Name = "UPSTREAM_PORT", Value = config.ExposedPort.ToString() },
+                        new V1EnvVar { Name = "PLATFORM_URL", Value = _configuration["LlmHoneypot:PlatformUrl"] ?? "" },
+                        new V1EnvVar
+                        {
+                            Name = "GZCTF_INTERNAL_API_KEY",
+                            Value = _configuration["InternalApiKey"] ??
+                                    Environment.GetEnvironmentVariable("GZCTF_INTERNAL_API_KEY") ?? ""
+                        },
+                        new V1EnvVar { Name = "LLM_GAME_ID", Value = config.GameId.ToString() },
+                        new V1EnvVar { Name = "LLM_CHALLENGE_ID", Value = config.ChallengeId.ToString() },
+                        new V1EnvVar { Name = "LLM_PARTICIPATION_ID", Value = config.ParticipationId.ToString() },
+                        new V1EnvVar { Name = "LLM_TEAM_NAME", Value = config.TeamName ?? "" },
+                        new V1EnvVar { Name = "LLM_CHALLENGE_TITLE", Value = config.Title ?? "" }
+                    ],
+                    Resources = new V1ResourceRequirements
+                    {
+                        Limits = new Dictionary<string, ResourceQuantity> { ["cpu"] = new("100m"), ["memory"] = new("64Mi") },
+                        Requests = new Dictionary<string, ResourceQuantity> { ["cpu"] = new("5m"), ["memory"] = new("16Mi") }
+                    }
+                }
+            };
+            pod.Spec.Containers = sidecar;
+        }
 
         // A node collector must open tcpdump before the application containers can start.
         // This is independent of per-challenge proxy capture and of whether a flag is solved.
@@ -206,7 +250,11 @@ public class KubernetesManager : IContainerManager
             Spec = new V1ServiceSpec
             {
                 Type = _meta.ExposePort ? "NodePort" : "ClusterIP",
-                Ports = [new V1ServicePort { Port = config.ExposedPort, TargetPort = config.ExposedPort }],
+                Ports = [new V1ServicePort
+                {
+                    Port = config.ExposedPort,
+                    TargetPort = honeypot ? honeypotPort : config.ExposedPort
+                }],
                 Selector = new Dictionary<string, string> { ["gzctf.gzti.me/ResourceId"] = name }
             }
         };
