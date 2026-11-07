@@ -20,6 +20,9 @@ public class GameInstanceRepository(
     ILogger<GameInstanceRepository> logger,
     IStringLocalizer<Program> localizer) : RepositoryBase(context), IGameInstanceRepository
 {
+    /// <summary>置换 flag 命中时使用的模型标记</summary>
+    private const string LlmSubstitutedModel = "(flag 置换命中)";
+
     public async Task<GameInstance?> GetInstance(Participation part, int challengeId, CancellationToken token = default)
     {
         await using var transaction = await Context.Database.BeginTransactionAsync(token);
@@ -555,6 +558,17 @@ public class GameInstanceRepository(
                 await Context.SaveChangesAsync(token);
             }
 
+            // 该题当前有效的真 flag（动态题取实例 flag，静态题取该题全部 flag）
+            var realFlags = new List<string?>();
+
+            if (instance.FlagContext is not null)
+                realFlags.Add(instance.FlagContext.Flag);
+            else if (challenge.Type.IsStatic())
+                realFlags.AddRange(await Context.FlagContexts.AsNoTracking()
+                    .Where(f => f.ChallengeId == submission.ChallengeId)
+                    .Select(f => f.Flag)
+                    .ToListAsync(token));
+
             if (instance.FlagContext is null && challenge.Type.IsStatic())
             {
                 updateSub.Status = await Context.FlagContexts.AsNoTracking()
@@ -569,6 +583,40 @@ public class GameInstanceRepository(
                 updateSub.Status = instance.FlagContext?.Flag == submission.Answer
                     ? AnswerResult.Accepted
                     : AnswerResult.WrongAnswer;
+            }
+
+            // AI 诱捕：提交的是「置换 flag」→ 判定为作弊命中，并记录一条 AI 使用嫌疑。
+            if (updateSub.Status == AnswerResult.WrongAnswer &&
+                realFlags.Any(f => LlmFlag.IsSubstituted(f, submission.Answer)))
+            {
+                // 记为作弊状态：不给分、不出血，但在提交记录与作弊信息里留下证据
+                updateSub.Status = AnswerResult.CheatDetected;
+
+                var existing = await Context.LlmDetections.FirstOrDefaultAsync(
+                    d => d.ParticipationId == updateSub.ParticipationId &&
+                         d.ChallengeId == updateSub.ChallengeId &&
+                         d.Model == LlmSubstitutedModel, token);
+
+                if (existing is null)
+                {
+                    Context.LlmDetections.Add(new LlmDetection
+                    {
+                        GameId = await Context.Participations
+                            .Where(p => p.Id == updateSub.ParticipationId)
+                            .Select(p => p.GameId)
+                            .SingleAsync(token),
+                        ParticipationId = updateSub.ParticipationId,
+                        ChallengeId = updateSub.ChallengeId,
+                        Model = LlmSubstitutedModel,
+                        Category = "flag-substituted",
+                        Hits = 1
+                    });
+                }
+                else
+                {
+                    existing.Hits += 1;
+                    existing.LastSeenUtc = DateTimeOffset.UtcNow;
+                }
             }
 
             if (updateSub.Status != AnswerResult.Accepted)

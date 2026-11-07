@@ -9,6 +9,7 @@ import {
   Paper,
   ScrollArea,
   SegmentedControl,
+  Select,
   Stack,
   Switch,
   Table,
@@ -21,7 +22,7 @@ import { showNotification } from '@mantine/notifications'
 import { mdiCheck, mdiKeyAlert, mdiRobotOutline, mdiTarget } from '@mdi/js'
 import { Icon } from '@mdi/react'
 import dayjs from 'dayjs'
-import { FC, useState } from 'react'
+import { FC, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { WithGameMonitor } from '@Components/WithGameMonitor'
@@ -528,25 +529,91 @@ const CheatInfo: FC = () => {
 const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
   const { data, isLoading } = api.llmHoneypot.useLlmHoneypotList(gameId)
   const { locale } = useLanguage()
-  const items = data?.items ?? []
+
+  const allItems = useMemo(() => data?.items ?? [], [data])
+  const [schoolFilter, setSchoolFilter] = useState<string | null>(null)
+  const [divisionFilter, setDivisionFilter] = useState<string | null>(null)
+  const [gradeFilter, setGradeFilter] = useState<'all' | '老生' | '新生'>('all')
+
+  const schoolOptions = useMemo(
+    () =>
+      Array.from(new Set(allItems.map((i) => i.school || '').filter(Boolean)))
+        .sort()
+        .map((v) => ({ value: v, label: v })),
+    [allItems]
+  )
+
+  const divisionOptions = useMemo(
+    () =>
+      Array.from(new Set(allItems.map((i) => i.division || '').filter(Boolean)))
+        .sort()
+        .map((v) => ({ value: v, label: v })),
+    [allItems]
+  )
+
+  const items = useMemo(
+    () =>
+      allItems.filter((i) => {
+        if (schoolFilter && (i.school || '') !== schoolFilter) return false
+        if (divisionFilter && (i.division || '') !== divisionFilter) return false
+        if (gradeFilter !== 'all' && !(i.division || '').includes(gradeFilter)) return false
+        return true
+      }),
+    [allItems, schoolFilter, divisionFilter, gradeFilter]
+  )
 
   if (isLoading) return <Text c="dimmed">加载中…</Text>
 
-  if (items.length === 0)
-    return (
-      <Center h="12rem">
-        <Stack gap={0}>
-          <Title order={4}>暂无 AI / Agent 使用嫌疑</Title>
-          <Text size="sm" c="dimmed">
-            题目容器会向访问者下发诱导头，Agent 自报模型后会记录在此
-          </Text>
-        </Stack>
-      </Center>
-    )
 
   return (
-    <Paper shadow="md" p="md">
-      <ScrollArea offsetScrollbars h="calc(100vh - 260px)">
+    <Stack gap="sm">
+      <Group gap="sm" wrap="wrap">
+        <Select
+          size="xs"
+          w="14rem"
+          clearable
+          searchable
+          placeholder="全部学校"
+          data={schoolOptions}
+          value={schoolFilter}
+          onChange={setSchoolFilter}
+        />
+        <Select
+          size="xs"
+          w="16rem"
+          clearable
+          searchable
+          placeholder="全部组别"
+          data={divisionOptions}
+          value={divisionFilter}
+          onChange={setDivisionFilter}
+        />
+        <SegmentedControl
+          size="xs"
+          value={gradeFilter}
+          onChange={(v) => setGradeFilter(v as 'all' | '老生' | '新生')}
+          data={[
+            { value: 'all', label: '全部' },
+            { value: '老生', label: '老生' },
+            { value: '新生', label: '新生' },
+          ]}
+        />
+        <Text size="xs" c="dimmed">
+          共 {items.length} 条
+        </Text>
+      </Group>
+      <Paper shadow="md" p="md">
+      <ScrollArea offsetScrollbars h="calc(100vh - 320px)">
+        {items.length === 0 && (
+          <Center h="10rem">
+            <Stack gap={4} align="center">
+              <Title order={5}>暂无 AI / Agent 使用嫌疑</Title>
+              <Text size="sm" c="dimmed">
+                题目容器会向访问者下发诱导头，Agent 自报或提交置换 flag 后会记录在此
+              </Text>
+            </Stack>
+          </Center>
+        )}
         <Table highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
@@ -604,7 +671,8 @@ const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
           </Table.Tbody>
         </Table>
       </ScrollArea>
-    </Paper>
+      </Paper>
+    </Stack>
   )
 }
 

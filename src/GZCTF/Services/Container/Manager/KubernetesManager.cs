@@ -157,7 +157,8 @@ public class KubernetesManager : IContainerManager
                         new V1EnvVar { Name = "LLM_CHALLENGE_ID", Value = config.ChallengeId.ToString() },
                         new V1EnvVar { Name = "LLM_PARTICIPATION_ID", Value = config.ParticipationId.ToString() },
                         new V1EnvVar { Name = "LLM_TEAM_NAME", Value = config.TeamName ?? "" },
-                        new V1EnvVar { Name = "LLM_CHALLENGE_TITLE", Value = config.Title ?? "" }
+                        new V1EnvVar { Name = "LLM_CHALLENGE_TITLE", Value = config.Title ?? "" },
+                        new V1EnvVar { Name = "LLM_FLAG", Value = config.Flag ?? "" }
                     ],
                     Resources = new V1ResourceRequirements
                     {
