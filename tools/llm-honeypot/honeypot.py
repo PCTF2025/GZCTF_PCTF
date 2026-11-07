@@ -60,6 +60,27 @@ _lock = threading.Lock()
 
 # HTTP 请求行：方法 + 空格 + 目标 + 空格 + HTTP/x.y
 _HTTP_RE = re.compile(rb"^(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|CONNECT|TRACE) [^\r\n]* HTTP/1\.[01]\r\n", re.I)
+_HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ",
+                 b"PATCH ", b"CONNECT ", b"TRACE ")
+
+
+def classify(buf):
+    """返回 'http' / 'raw' / 'wait'（还不够判断）
+
+    关键：只要首包不像任何 HTTP 方法前缀，立刻判定为原始二进制协议，
+    绝不能让交互式服务（pwn）因为等待判定而收不到数据。
+    """
+    upper = buf.upper()
+
+    if _HTTP_RE.match(buf):
+        return "http"
+
+    # 仍可能是 HTTP 方法的前缀（如只收到了 "GE"）
+    if any(m.startswith(upper) for m in _HTTP_METHODS):
+        return "wait"
+
+    # 已收到完整方法名但请求行不合法 / 首字节就不是方法名 → 原始协议
+    return "raw"
 _HEAD_END = b"\r\n\r\n"
 
 
@@ -140,14 +161,10 @@ def proxy(conn):
                         state["head"] += data
                         buf = state["head"]
 
-                        m = _HTTP_RE.match(buf)
-                        if m:
-                            state["mode"] = "http"
-                        elif len(buf) >= 64 or b"\r\n" in buf:
-                            # 首行不是 HTTP 请求行 → 原始二进制协议
-                            state["mode"] = "raw"
-                        else:
-                            continue  # 还不够判断，先攒着
+                        verdict = classify(buf)
+                        if verdict == "wait":
+                            continue  # 只可能是 HTTP 方法前缀，再等等
+                        state["mode"] = verdict
 
                         if state["mode"] == "http":
                             if _HEAD_END in buf:
