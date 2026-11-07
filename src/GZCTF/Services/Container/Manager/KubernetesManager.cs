@@ -71,9 +71,9 @@ public class KubernetesManager : IContainerManager
         // References: NOTICE, LICENSE_ADDENDUM.txt, licenses/LicenseRef-GZCTF-Restricted.txt
         var envs = BuildContainerEnv(config);
 
-        // AI/Agent 诱捕：仅 web 类题目注入 sidecar 代理（HTTP 才有 header 语义）
-        var honeypot = _configuration.GetValue("LlmHoneypot:Enabled", false) &&
-                       config.Category == ChallengeCategory.Web;
+        // AI/Agent 诱捕：对所有容器题注入 sidecar。
+        // 代理自身做协议自适应：HTTP 走注入/置换，其他二进制协议纯转发。
+        var honeypot = _configuration.GetValue("LlmHoneypot:Enabled", false);
         const int honeypotPort = 18080;
 
         var pod = new V1Pod
