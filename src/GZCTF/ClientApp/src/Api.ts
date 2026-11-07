@@ -7362,6 +7362,8 @@ export interface LlmDetectionItemModel {
   teamId: number;
   teamName: string;
   school?: string | null;
+  /** 队伍成员「真实姓名(学号)」 */
+  members?: string | null;
   division?: string | null;
   challengeTitle: string;
   category: string;

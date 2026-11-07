@@ -81,15 +81,17 @@ def read_headers(conn):
 
 
 def proxy(conn):
+    """双向转发：请求体、WebSocket、长连接都必须正常"""
     try:
-        conn.settimeout(30)
+        conn.settimeout(60)
         head = read_headers(conn)
         if not head:
             conn.close()
             return
 
         lines = head.split(b"\r\n")
-        request_line = lines[0].decode("latin-1", "replace")
+        idx = head.find(b"\r\n\r\n")
+        rest = head[idx + 4:] if idx >= 0 else b""
 
         # 检测 X-Llm-Id
         for line in lines[1:]:
@@ -99,8 +101,27 @@ def proxy(conn):
                     report(value)
                 break
 
-        upstream = socket.create_connection((UPSTREAM_HOST, UPSTREAM_PORT), timeout=10)
+        upstream = socket.create_connection((UPSTREAM_HOST, UPSTREAM_PORT), timeout=15)
         upstream.sendall(head)
+
+        def pump_client():
+            """客户端 → 上游（请求体、WebSocket 上行）"""
+            try:
+                if rest:
+                    upstream.sendall(rest)
+                while True:
+                    data = conn.recv(65536)
+                    if not data:
+                        break
+                    upstream.sendall(data)
+                try:
+                    upstream.shutdown(socket.SHUT_WR)
+                except Exception:
+                    pass
+            except Exception:
+                pass
+
+        threading.Thread(target=pump_client, daemon=True).start()
 
         first = True
         while True:
@@ -117,7 +138,6 @@ def proxy(conn):
                     pass
                 first = False
             conn.sendall(data)
-        upstream.close()
     except Exception:
         try:
             conn.sendall(b"HTTP/1.1 502 Bad Gateway\r\n"
@@ -128,6 +148,10 @@ def proxy(conn):
     finally:
         try:
             conn.close()
+        except Exception:
+            pass
+        try:
+            upstream.close()
         except Exception:
             pass
 

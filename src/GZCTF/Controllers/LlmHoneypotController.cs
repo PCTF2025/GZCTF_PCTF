@@ -116,6 +116,7 @@ public class LlmHoneypotController(
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .Distinct()
                 .OrderBy(s => s)),
+            Members = FormatMembers(d.Participation),
             Division = d.Participation.Division?.Name,
             ChallengeTitle = d.Challenge?.Title ?? string.Empty,
             Category = d.Challenge?.Category.ToString() ?? string.Empty,
@@ -127,6 +128,26 @@ public class LlmHoneypotController(
         }).ToList();
 
         return Ok(new LlmDetectionListModel { Items = items });
+    }
+
+    /// <summary>
+    /// 把队伍成员格式化为「姓名(学号)」列表，便于学籍审核
+    /// </summary>
+    private static string? FormatMembers(Participation participation)
+    {
+        var members = participation.Members
+            .Select(m => m.User)
+            .Where(u => u is not null)
+            .Select(u =>
+            {
+                var name = string.IsNullOrWhiteSpace(u.RealName) ? u.UserName : u.RealName;
+                return string.IsNullOrWhiteSpace(u.StdNumber) ? name : $"{name}({u.StdNumber})";
+            })
+            .Distinct()
+            .OrderBy(x => x)
+            .ToArray();
+
+        return members.Length == 0 ? null : string.Join("、", members);
     }
 
     /// <summary>

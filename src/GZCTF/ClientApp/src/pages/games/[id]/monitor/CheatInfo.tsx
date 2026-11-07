@@ -551,11 +551,11 @@ const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
           <Table.Thead>
             <Table.Tr>
               <Table.Th w="9rem">队伍</Table.Th>
-              <Table.Th w="10rem">学校</Table.Th>
+              <Table.Th w="9rem">学校</Table.Th>
+              <Table.Th w="14rem">姓名(学号)</Table.Th>
               <Table.Th w="12rem">组别</Table.Th>
               <Table.Th maw="12rem" miw="8rem">题目</Table.Th>
               <Table.Th w="12rem">自报模型</Table.Th>
-              <Table.Th w="7rem">归类</Table.Th>
               <Table.Th w="6rem">命中</Table.Th>
               <Table.Th w="10rem">最近出现</Table.Th>
             </Table.Tr>
@@ -574,6 +574,11 @@ const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
                   </Text>
                 </Table.Td>
                 <Table.Td>
+                  <Text size="xs" c="dimmed" lineClamp={2}>
+                    {item.members || '—'}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
                   <Text size="xs" c="dimmed" lineClamp={1}>
                     {item.division || '—'}
                   </Text>
@@ -585,11 +590,6 @@ const LlmDetectionView: FC<{ gameId: number }> = ({ gameId }) => {
                 </Table.Td>
                 <Table.Td>
                   <Input variant="unstyled" value={item.model} readOnly size="xs" ff="monospace" />
-                </Table.Td>
-                <Table.Td>
-                  <Badge size="sm" variant="light" color="violet">
-                    {item.modelCategory}
-                  </Badge>
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{item.hits}</Text>

@@ -34,6 +34,9 @@ public class LlmDetectionItemModel
     public int TeamId { get; set; }
     public string TeamName { get; set; } = string.Empty;
     public string School { get; set; } = string.Empty;
+
+    /// <summary>队伍成员「真实姓名(学号)」，多个用顿号连接</summary>
+    public string? Members { get; set; }
     public string? Division { get; set; }
     public string ChallengeTitle { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
