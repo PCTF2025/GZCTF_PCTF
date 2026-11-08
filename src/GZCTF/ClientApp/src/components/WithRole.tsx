@@ -28,7 +28,8 @@ export const useMonitorAccess = () => {
     RequireRole(Role.Monitor, user?.role) ||
     user?.isChallengeAuthor === true ||
     user?.isChallengeManager === true ||
-    user?.isSchoolAdmin === true
+    user?.isSchoolAdmin === true ||
+    ((user?.permissions ?? 0) & 4) === 4 // UserPermission.SchoolManager
   )
 }
 
@@ -42,7 +43,7 @@ export const useMonitorFullAccess = () => {
     user?.isChallengeAuthor === true ||
     user?.isChallengeManager === true ||
     user?.isSchoolAdmin === true ||
-    (user?.permissions ?? 0) >= 4  // UserPermission.SchoolManager = 4
+    ((user?.permissions ?? 0) & 4) === 4 // UserPermission.SchoolManager
   )
 }
 
