@@ -32,10 +32,18 @@ export const useMonitorAccess = () => {
   )
 }
 
-/// 完整监考权限（系统管理员或监考角色），可看事件/提交等全部面板
+/// 完整监考权限：系统管理员、监考、出题人/出题管理员、学校负责人
+/// 出题人与学校审核需要看到监控面板的全部功能（事件、提交、作弊、流量）
 export const useMonitorFullAccess = () => {
   const { user } = useUser()
-  return user?.role === Role.Admin || RequireRole(Role.Monitor, user?.role)
+  return (
+    user?.role === Role.Admin ||
+    RequireRole(Role.Monitor, user?.role) ||
+    user?.isChallengeAuthor === true ||
+    user?.isChallengeManager === true ||
+    user?.isSchoolAdmin === true ||
+    (user?.permissions ?? 0) >= 4  // UserPermission.SchoolManager = 4
+  )
 }
 
 export const WithRole: FC<WithRoleProps> = ({ requiredRole, children }) => {
