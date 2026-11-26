@@ -8,7 +8,7 @@
 # 用法：bash tools/build-gzctf.sh [--with-frontend]
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="$(cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" && pwd)"
 WIN_ROOT_D='D:\Coding\GZCTF_PCTF'
 D_ROOT='/mnt/d/Coding/GZCTF_PCTF'
 PS='/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
