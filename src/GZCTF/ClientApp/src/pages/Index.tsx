@@ -98,8 +98,8 @@ const Home: FC = () => {
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
             {TRACKS.map((track) => {
               const st = statusOf(track)
-              /// 仅「敬请期待」锁定；比赛结束后仍可进入赛事复现题目
-              const locked = st.state === TrackState.Coming
+              /// 「未举办」「敬请期待」锁定；真正办过且已结束的仍可进入复现
+              const locked = st.state === TrackState.Coming || st.state === TrackState.NotHeld
               const ended = st.state === TrackState.Ended
 
               const cardProps = {
@@ -136,7 +136,7 @@ const Home: FC = () => {
                       w="fit-content"
                       mt="xs"
                     >
-                      敬请期待
+                      {st.state === TrackState.NotHeld ? '未举办' : '敬请期待'}
                     </Button>
                   ) : (
                     <Button

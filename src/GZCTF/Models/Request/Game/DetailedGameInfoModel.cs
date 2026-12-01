@@ -97,6 +97,11 @@ public class DetailedGameInfoModel
     public DateTimeOffset EndTimeUtc { get; set; } = DateTimeOffset.FromUnixTimeSeconds(0);
 
     /// <summary>
+    /// 已启用题目数量（为 0 表示该赛事未举办任何题目）
+    /// </summary>
+    public int ChallengeCount { get; set; }
+
+    /// <summary>
     /// Whether challenges are organized and displayed by week
     /// </summary>
     public bool WeekModeEnabled { get; set; }

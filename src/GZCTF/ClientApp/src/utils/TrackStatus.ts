@@ -11,6 +11,8 @@ export enum TrackState {
   Coming = 'coming',
   /// 已结束
   Ended = 'ended',
+  /// 未举办（赛事没有任何题目，或从未真正开赛）
+  NotHeld = 'not_held',
 }
 
 export interface TrackStatusInfo {
@@ -107,6 +109,17 @@ export const getTrackStatus = (
   /// 已绑定赛事的开始时间：报名中 → 已发布
   const gameStart = dayjs(game.start)
   const gameEnd = dayjs(game.end)
+
+  /// 一题都没有 → 该赛道根本没举办，不提供复现入口
+  if (game.challengeCount === 0)
+    return {
+      state: TrackState.NotHeld,
+      badge: '未举办',
+      color: 'gray',
+      hint: '本赛道未举办，无复现入口。',
+      releasedWeek: 0,
+      nextRelease: null,
+    }
 
   if (gameEnd.isValid() && !now.isBefore(gameEnd))
     return {

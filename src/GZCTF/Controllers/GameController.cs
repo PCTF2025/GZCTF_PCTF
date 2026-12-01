@@ -125,6 +125,11 @@ public class GameController(
 
         var count = await participationRepository.GetParticipationCount(id, token);
 
+        // 题目数量：用于首页判断赛道是否真正举办过（0 题视为未举办）
+        gameInfo.ChallengeCount = await dbContext.GameChallenges
+            .AsNoTracking()
+            .CountAsync(c => c.GameId == id && c.IsEnabled, token);
+
         Participation? part = null;
         if (await userManager.GetUserAsync(User) is { } user)
             part = await participationRepository.GetParticipation(user.Id, id, token);

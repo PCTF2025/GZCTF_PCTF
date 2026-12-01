@@ -2135,6 +2135,8 @@ export interface ArrayResponseOfBasicGameInfoModel {
 
 /** Detailed game information, including detailed introduction and current team registration status */
 export interface DetailedGameInfoModel {
+  /** 已启用题目数量（0 表示该赛事未举办任何题目） */
+  challengeCount?: number;
   /** @format int32 */
   id?: number;
   /** Game title */
