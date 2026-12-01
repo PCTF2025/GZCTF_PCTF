@@ -38,7 +38,7 @@ export const RELEASE_BATCHES: { week: number; at: string; label: string }[] = [
 ]
 
 /// 比赛结束时间（所有赛题持续开放至此）
-export const COMPETITION_END = '2026-12-01T23:59:59+08:00'
+export const COMPETITION_END = '2026-12-01T00:00:00+08:00'
 
 /// 根据当前时间，算出已发布到第几批（0 表示尚未开始发布）
 export const releasedBatchOf = (now: dayjs.Dayjs = dayjs()) =>
@@ -61,18 +61,6 @@ export const getTrackStatus = (
   const nextBatch = nextBatchOf(now)
   const ended = !now.isBefore(dayjs(COMPETITION_END))
 
-  /// 公开赛道：固定「敬请期待」，不随比赛进程变化
-  if (track === 'public') {
-    return {
-      state: TrackState.Coming,
-      badge: '敬请期待',
-      color: 'gray',
-      hint: '公开赛道尚未开放，开放后将在此处提供入口。',
-      releasedWeek: 0,
-      nextRelease: null,
-    }
-  }
-
   /// 主办赛道：未绑定具体赛事时按发布时间表展示
   if (!bound || !game) {
     if (ended)
@@ -80,7 +68,7 @@ export const getTrackStatus = (
         state: TrackState.Ended,
         badge: '已结束',
         color: 'gray',
-        hint: '本届比赛已结束，感谢参与。',
+        hint: '本届比赛已结束，仍可进入赛事继续复现题目。',
         releasedWeek: RELEASE_BATCHES.length,
         nextRelease: null,
       }
@@ -125,7 +113,7 @@ export const getTrackStatus = (
       state: TrackState.Ended,
       badge: '已结束',
       color: 'gray',
-      hint: '本届比赛已结束，感谢参与。',
+      hint: '本届比赛已结束，仍可进入赛事继续复现题目。',
       releasedWeek: currentWeek,
       nextRelease: null,
     }

@@ -52,8 +52,9 @@ const Home: FC = () => {
   const officialGameId = config?.tracks?.officialGameId ?? 0
   const publicGameId = config?.tracks?.publicGameId ?? 0
 
-  /// 拉取主办赛道赛事详情，用于判断「报名中 / 已发布第 N 周」
+  /// 拉取两个赛道的赛事详情，用于判断「报名中 / 已发布第 N 周 / 已结束可复现」
   const { game: officialGame } = useGame(officialGameId)
+  const { game: publicGame } = useGame(publicGameId)
 
   /// 每分钟刷新一次，跨越发布时间点时状态自动切换
   const [now, setNow] = useState(() => dayjs())
@@ -69,13 +70,11 @@ const Home: FC = () => {
   }
 
   /// 各赛道当前状态
-  const statusOf = (track: TrackEntry) =>
-    getTrackStatus(
-      track.key,
-      track.key === 'official' ? officialGame : undefined,
-      track.key === 'official' ? officialGameId > 0 : publicGameId > 0,
-      now
-    )
+  const statusOf = (track: TrackEntry) => {
+    const bound = track.key === 'official' ? officialGameId : publicGameId
+    const game = track.key === 'official' ? officialGame : publicGame
+    return getTrackStatus(track.key, game, bound > 0, now)
+  }
 
   return (
     <WithNavBar minWidth={0} withFooter withHeader stickyHeader>
@@ -99,8 +98,9 @@ const Home: FC = () => {
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
             {TRACKS.map((track) => {
               const st = statusOf(track)
-              /// 尚未开放（敬请期待）或已结束的赛道不可点击进入
-              const locked = st.state === TrackState.Coming || st.state === TrackState.Ended
+              /// 仅「敬请期待」锁定；比赛结束后仍可进入赛事复现题目
+              const locked = st.state === TrackState.Coming
+              const ended = st.state === TrackState.Ended
 
               const cardProps = {
                 key: track.key,
@@ -136,7 +136,7 @@ const Home: FC = () => {
                       w="fit-content"
                       mt="xs"
                     >
-                      尚未开放
+                      敬请期待
                     </Button>
                   ) : (
                     <Button
@@ -146,7 +146,7 @@ const Home: FC = () => {
                       w="fit-content"
                       mt="xs"
                     >
-                      查看赛事
+                      {ended ? '进入复现' : '查看赛事'}
                     </Button>
                   )}
                 </Stack>
